@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docker Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-align: center;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #667eea;
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+        
+        .card p {
+            color: #555;
+            line-height: 1.6;
+            font-size: 1.1em;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-style: italic;
+        }
+        
+        .error {
+            background: #fee;
+            border-left-color: #f44;
+        }
+        
+        .success {
+            background: #efe;
+            border-left-color: #4a4;
+        }
+        
+        .counter {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .docker-icon {
+            text-align: center;
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            color: #333;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            margin-top: 10px;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            margin-top: 10px;
+        }
+        
+        .viesti-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .viesti-item .nimi {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .viesti-item .teksti {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .viesti-item .aika {
+            font-size: 0.85em;
+            color: #999;
+        }
+        
+        .viestit-lista {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .ei-viesteja {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="docker-icon">🐳</div>
+        <h1>Docker Demo</h1>
+        <p class="subtitle">Multi-container sovellus</p>
+        
+        <div id="tervehdys" class="card">
+            <h2>📡 Backend-yhteys</h2>
+            <p class="loading">Ladataan...</p>
+        </div>
+        
+        <div id="laskuri" class="card">
+            <h2>📊 Vierailulaskuri (Redis)</h2>
+            <p class="loading">Ladataan...</p>
+        </div>
+        
+        <button onclick="paivitaLaskuri()">🔄 Päivitä laskuri</button>
+        
+        <!-- Viestien tallennus -->
+        <div class="card" style="margin-top: 30px; border-left-color: #f5576c;">
+            <h2>💬 Tallenna viesti Redisiin</h2>
+            <form id="viestiLomake" onsubmit="tallennaViesti(event)">
+                <div class="form-group">
+                    <label for="nimi">Nimesi:</label>
+                    <input type="text" id="nimi" name="nimi" required placeholder="Esim. Matti Meikäläinen">
+                </div>
+                <div class="form-group">
+                    <label for="viesti">Viestisi:</label>
+                    <textarea id="viesti" name="viesti" required placeholder="Kirjoita viestisi tähän..."></textarea>
+                </div>
+                <button type="submit">💾 Tallenna Redisiin</button>
+            </form>
+        </div>
+        
+        <!-- Tallennetut viestit -->
+        <div id="viestit" class="card" style="border-left-color: #28a745;">
+            <h2>📋 Tallennetut viestit</h2>
+            <div class="viestit-lista">
+                <p class="loading">Ladataan viestejä...</p>
+            </div>
+            <button onclick="haeViestit()" class="btn-secondary">🔄 Päivitä viestit</button>
+            <button onclick="poistaViestit()" class="btn-danger">🗑️ Tyhjennä kaikki</button>
+        </div>
+        
+        <div class="card" style="margin-top: 30px; border-left-color: #28a745;">
+            <h2>✅ Toiminnot</h2>
+            <p><strong>Frontend:</strong> Nginx-palvelin (tämä sivu)<br>
+               <strong>Backend:</strong> Node.js + Express API<br>
+               <strong>Tietokanta:</strong> Redis (viestit & laskuri)</p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        // Hae tervehdys backendistä
+        async function haeTervehdys() {
+            try {
+                const response = await fetch(`${API_URL}/api/tervehdys`);
+                const data = await response.json();
+                
+                document.getElementById('tervehdys').innerHTML = `
+                    <h2>📡 Backend-yhteys</h2>
+                    <p><strong>Viesti:</strong> ${data.viesti}<br>
+                       <strong>Palvelin:</strong> ${data.palvelin}<br>
+                       <strong>Aika:</strong> ${data.aika}</p>
+                `;
+                document.getElementById('tervehdys').classList.add('success');
+            } catch (error) {
+                document.getElementById('tervehdys').innerHTML = `
+                    <h2>📡 Backend-yhteys</h2>
+                    <p>❌ Virhe: ${error.message}</p>
+                `;
+                document.getElementById('tervehdys').classList.add('error');
+            }
+        }
+
+        // Hae laskuri
+        async function haeLaskuri() {
+            try {
+                const response = await fetch(`${API_URL}/api/laskuri`);
+                const data = await response.json();
+                
+                document.getElementById('laskuri').innerHTML = `
+                    <h2>📊 Vierailulaskuri (Redis)</h2>
+                    <div class="counter">${data.vierailut}</div>
+                    <p>${data.viesti}</p>
+                `;
+                document.getElementById('laskuri').classList.add('success');
+            } catch (error) {
+                document.getElementById('laskuri').innerHTML = `
+                    <h2>📊 Vierailulaskuri (Redis)</h2>
+                    <p>❌ Virhe: ${error.message}</p>
+                `;
+                document.getElementById('laskuri').classList.add('error');
+            }
+        }
+
+        // Päivitä laskuri
+        function paivitaLaskuri() {
+            haeLaskuri();
+        }
+
+        // Tallenna viesti
+        async function tallennaViesti(event) {
+            event.preventDefault();
+            
+            const nimi = document.getElementById('nimi').value;
+            const viesti = document.getElementById('viesti').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/api/viestit`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ nimi, viesti })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('✅ Viesti tallennettu Redisiin! Katso backend-lokit.');
+                    document.getElementById('viestiLomake').reset();
+                    haeViestit();
+                } else {
+                    alert('❌ Virhe: ' + data.virhe);
+                }
+            } catch (error) {
+                alert('❌ Virhe tallennuksessa: ' + error.message);
+            }
+        }
+        
+        // Hae viestit
+        async function haeViestit() {
+            try {
+                const response = await fetch(`${API_URL}/api/viestit`);
+                const data = await response.json();
+                
+                const viestiLista = document.querySelector('.viestit-lista');
+                
+                if (data.viestit && data.viestit.length > 0) {
+                    viestiLista.innerHTML = data.viestit.map(v => `
+                        <div class="viesti-item">
+                            <div class="nimi">👤 ${v.nimi}</div>
+                            <div class="teksti">${v.viesti}</div>
+                            <div class="aika">🕒 ${new Date(v.aikaleima).toLocaleString('fi-FI')}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    viestiLista.innerHTML = '<p class="ei-viesteja">Ei viestejä. Tallenna ensimmäinen viesti!</p>';
+                }
+            } catch (error) {
+                document.querySelector('.viestit-lista').innerHTML = `<p class="error">❌ Virhe: ${error.message}</p>`;
+            }
+        }
+        
+        // Poista kaikki viestit
+        async function poistaViestit() {
+            if (!confirm('Haluatko varmasti poistaa kaikki viestit?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/api/viestit`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('🗑️ Kaikki viestit poistettu!');
+                    haeViestit();
+                }
+            } catch (error) {
+                alert('❌ Virhe poistossa: ' + error.message);
+            }
+        }
+
+        // Lataa data sivun latautuessa
+        window.onload = () => {
+            haeTervehdys();
+            haeLaskuri();
+            haeViestit();
+        };
+    </script>
+</body>
+</html>

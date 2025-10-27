@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # Frontend-palvelu (Nginx)
+  frontend:
+    build: ./frontend
+    container_name: docker-demo-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - demo-network
+    restart: unless-stopped
+
+  # Backend-palvelu (Node.js)
+  backend:
+    build: ./backend
+    container_name: docker-demo-backend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - redis
+    networks:
+      - demo-network
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+
+  # Redis-tietokanta
+  redis:
+    image: redis:7-alpine
+    container_name: docker-demo-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - demo-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+# Verkot
+networks:
+  demo-network:
+    driver: bridge
+
+# Volumet (pysyvä tallennus)
+volumes:
+  redis-data:
+    driver: local
